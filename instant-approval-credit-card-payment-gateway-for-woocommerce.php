@@ -136,13 +136,27 @@ function iapg_cron_schedules( $schedules ) {
 add_action( 'iapg_sync', 'iapg_run_sync' );
 
 /**
- * Re-check unpaid orders.
+ * Whether the store owner switched the payment method on.
+ *
+ * @return bool
+ */
+function iapg_enabled() {
+	$settings = get_option( 'woocommerce_iapg_card_settings', array() );
+	return is_array( $settings ) && isset( $settings['enabled'] ) && 'yes' === $settings['enabled'];
+}
+
+/**
+ * Re-check unpaid orders. Does nothing (and contacts nobody) unless the
+ * payment method is switched on and set up.
  *
  * @return void
  */
 function iapg_run_sync() {
+	if ( ! iapg_enabled() ) {
+		return;
+	}
 	$gateway = iapg_gateway();
-	if ( $gateway ) {
+	if ( $gateway && 'yes' === $gateway->enabled && $gateway->configured() ) {
 		$gateway->sync_open_orders();
 	}
 }
@@ -150,12 +164,19 @@ function iapg_run_sync() {
 add_action( 'init', 'iapg_schedule' );
 
 /**
- * Make sure the re-check runs.
+ * Run the re-check only while the payment method is switched on.
  *
  * @return void
  */
 function iapg_schedule() {
-	if ( ! wp_next_scheduled( 'iapg_sync' ) ) {
+	$next = wp_next_scheduled( 'iapg_sync' );
+	if ( ! iapg_enabled() ) {
+		if ( $next ) {
+			wp_clear_scheduled_hook( 'iapg_sync' );
+		}
+		return;
+	}
+	if ( ! $next ) {
 		wp_schedule_event( time() + 300, 'iapg_5min', 'iapg_sync' );
 	}
 }

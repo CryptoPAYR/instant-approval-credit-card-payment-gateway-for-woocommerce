@@ -68,7 +68,7 @@ class IAPG_Gateway extends WC_Payment_Gateway {
 	 * @return void
 	 */
 	public function init_form_fields() {
-		$pairs   = IAPG_Api::payout_pairs();
+		$pairs   = IAPG_Api::payout_pairs( self::on_settings_screen() );
 		$options = array( '' => __( 'Choose a coin and network…', 'instant-approval-credit-card-payment-gateway-for-woocommerce' ) );
 		foreach ( $pairs as $key => $p ) {
 			$options[ $key ] = $p['min'] > 0
@@ -100,7 +100,7 @@ class IAPG_Gateway extends WC_Payment_Gateway {
 			'payout_title'       => array(
 				'title'       => __( 'Where your money goes', 'instant-approval-credit-card-payment-gateway-for-woocommerce' ),
 				'type'        => 'title',
-				'description' => __( 'Every payment is sent on to your own wallet automatically. No account, no sign-up and no waiting for approval.', 'instant-approval-credit-card-payment-gateway-for-woocommerce' ),
+				'description' => __( 'Payments are sent on to your own wallet automatically. Very small amounts wait until they reach the minimum payout for your coin, then go out together. No account, no sign-up and no waiting for approval.', 'instant-approval-credit-card-payment-gateway-for-woocommerce' ),
 			),
 			'email'              => array(
 				'title'       => __( 'Your email', 'instant-approval-credit-card-payment-gateway-for-woocommerce' ),
@@ -164,6 +164,19 @@ class IAPG_Gateway extends WC_Payment_Gateway {
 				'default' => 'no',
 			),
 		);
+	}
+
+	/**
+	 * Whether this request is this gateway's own settings screen in the admin.
+	 *
+	 * @return bool
+	 */
+	public static function on_settings_screen() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only screen check.
+		$page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		return is_admin() && 'wc-settings' === $page && 'iapg_card' === $section && current_user_can( 'manage_woocommerce' );
 	}
 
 	/**
@@ -598,5 +611,5 @@ class IAPG_Gateway extends WC_Payment_Gateway {
  * @return string
  */
 function iapg_method_description() {
-	return __( 'Credit and debit cards, Apple Pay, Google Pay and more, with no account and no approval to wait for. Customers pay on a secure payment page, and every payment is sent on to your wallet automatically.', 'instant-approval-credit-card-payment-gateway-for-woocommerce' );
+	return __( 'Credit and debit cards, Apple Pay, Google Pay and more, with no account and no approval to wait for. Customers pay on a secure payment page, and payments are sent on to your wallet automatically.', 'instant-approval-credit-card-payment-gateway-for-woocommerce' );
 }
